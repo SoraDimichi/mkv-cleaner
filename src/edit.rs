@@ -114,8 +114,11 @@ pub fn clean_cues(cues: &[u8], selection: &Selection, new_positions: &HashMap<u6
             }
         }
         if !kept.is_empty() {
-            write_number(&mut kept, CUE_TIME, find(point, CUE_TIME)?.map_or(0, number));
-            write(&mut out, CUE_POINT, &kept);
+            // The time goes first: ExoPlayer (Android) ignores the positions before it, and then it cannot seek.
+            let mut clean = Vec::new();
+            write_number(&mut clean, CUE_TIME, find(point, CUE_TIME)?.map_or(0, number));
+            clean.extend(kept);
+            write(&mut out, CUE_POINT, &clean);
         }
     }
     Ok(out)
@@ -187,8 +190,8 @@ mod tests {
             let (mut cue, mut point, mut out) = (Vec::new(), Vec::new(), Vec::new());
             write_number(&mut cue, CUE_TRACK, track);
             write_number(&mut cue, CUE_CLUSTER_POSITION, position);
-            write(&mut point, CUE_TRACK_POSITIONS, &cue);
             write_number(&mut point, CUE_TIME, 9);
+            write(&mut point, CUE_TRACK_POSITIONS, &cue);
             write(&mut out, CUE_POINT, &point);
             out
         };
